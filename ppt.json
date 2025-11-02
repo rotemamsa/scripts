@@ -1,0 +1,242 @@
+{
+    "deck_title": "Escape Plan: How We Survived Without EKS and Learned to Love Air-Gapped",
+    "theme": {
+      "name": "ARMO/KubeCon Dark Purple",
+      "background": "dark",
+      "primary_accent": "purple",
+      "text": "white"
+    },
+    "slides": [
+      {
+        "number": 1,
+        "layout": "title+subtitle",
+        "title": "Escape Plan: How We Survived Without EKS and Learned to Love Air-Gapped",
+        "subtitle": "Rotem Refael — VP R&D, ARMO",
+        "placeholders": [],
+        "images": [],
+        "speaker_notes": "Welcome! This is the story of how our SaaS lost the cloud and survived. It’s a mix of engineering trade-offs, constraints, and one architectural decision that ended up saving us."
+      },
+      {
+        "number": 2,
+        "layout": "content",
+        "title": "The Request",
+        "body": [
+          "A strategic customer wanted the entire platform — fully **air-gapped**.",
+          "No internet · No SaaS · No external calls.",
+          "And the same UX/performance as our SaaS."
+        ],
+        "images": [
+          {
+            "url": "https://i.imgur.com/lvT3xwR.png",
+            "alt": "Customer in a bunker asking to deploy offline",
+            "placement": "right",
+            "size": "medium"
+          }
+        ],
+        "placeholders": [],
+        "speaker_notes": "This started with a single customer request. They loved the product, but needed it completely offline. Same experience, zero connectivity. That sets the bar for everything that follows."
+      },
+      {
+        "number": 3,
+        "layout": "content",
+        "title": "Our Starting Point",
+        "body": [
+          "Cloud-native SaaS on **EKS**",
+          "Auth: **Frontegg**",
+          "DB: **RDS (Postgres)**",
+          "Delivery: Public **Helm** repos",
+          "Backend: **Event-sourced**"
+        ],
+        "images": [
+          {
+            "url": "https://i.imgur.com/j1HyBiI.png",
+            "alt": "DevOps relaxing – everything is managed",
+            "placement": "right",
+            "size": "small"
+          }
+        ],
+        "placeholders": [],
+        "speaker_notes": "We were comfortable: managed auth, managed database, public charts, all humming. The important detail: the backend was event-sourced — services communicate via events, not tight request/response chains."
+      },
+      {
+        "number": 4,
+        "layout": "content",
+        "title": "What Air-Gapped Really Means",
+        "body": [
+          "No DNS / No image pulls",
+          "No SaaS logins",
+          "No outbound metrics/logs",
+          "No time sync to public NTP",
+          "Everything must live **inside**"
+        ],
+        "images": [
+          {
+            "url": "https://i.imgur.com/3dX4mU1.png",
+            "alt": "Network cable pulled out – now what?",
+            "placement": "right",
+            "size": "small"
+          }
+        ],
+        "placeholders": [],
+        "speaker_notes": "Air-gapped is not just ‘no internet’. It eliminates routine assumptions: DNS, public registries, SaaS identity, external telemetry. Kubernetes in quarantine."
+      },
+      {
+        "number": 5,
+        "layout": "section_divider",
+        "title": "The Adjustment — Our Plan",
+        "subtitle": "Keep the core logic • Replace the outer shell • Validate in total isolation",
+        "placeholders": [
+          "[insert event-sourcing architecture diagram here]"
+        ],
+        "images": [],
+        "speaker_notes": "We didn’t rewrite the product. The event-sourced core stays. We replace cloud-managed edges with self-hosted/open-source equivalents and prove it works with a zero-egress validation environment."
+      },
+      {
+        "number": 6,
+        "layout": "content",
+        "title": "Challenge #1 — Identity & Access",
+        "body": [
+          "Frontegg (SaaS) → **Dex** (local OIDC)",
+          "Offline tokens & custom CA",
+          "Rebuilt login flows, groups, and user lifecycle"
+        ],
+        "images": [],
+        "placeholders": [],
+        "speaker_notes": "Frontegg couldn’t run offline, so we adopted Dex. We owned tokens, claims, and cert chains. It wasn’t plug-and-play: PKI and trust distribution became part of the platform."
+      },
+      {
+        "number": 7,
+        "layout": "content",
+        "title": "Challenge #2 — Database & Storage",
+        "body": [
+          "RDS → **Self-hosted Postgres**",
+          "Migrations embedded as **Helm jobs**",
+          "Same schema & projections; event replay intact"
+        ],
+        "images": [],
+        "placeholders": [],
+        "speaker_notes": "We replaced RDS with our own Postgres and shipped schema migrations as part of the release. Event-sourcing helped: replay and projections rebuilt locally without managed dependencies."
+      },
+      {
+        "number": 8,
+        "layout": "content",
+        "title": "Challenge #3 — Packaging & Deployment",
+        "body": [
+          "Rewrote **Helm** charts for offline use",
+          "Mirrored images to a **private registry**",
+          "Bundled dependencies → **single offline artifact** per release"
+        ],
+        "images": [],
+        "placeholders": [],
+        "speaker_notes": "Our charts had to assume zero egress. Every dependency is mirrored. We ship one self-contained artifact to avoid any ‘phone-home’ surprises."
+      },
+      {
+        "number": 9,
+        "layout": "content",
+        "title": "Challenge #4 — Isolation Testing",
+        "body": [
+          "Built a **no-egress** cluster (no DNS, no mirrors)",
+          "Deployed entire stack and traced every failure",
+          "Found hidden dependencies: fonts, hooks, time sync"
+        ],
+        "images": [
+          {
+            "url": "https://i.imgur.com/4xg7zq0.png",
+            "alt": "Sealed lab / isolation meme for tech",
+            "placement": "right",
+            "size": "small"
+          }
+        ],
+        "placeholders": [],
+        "speaker_notes": "The isolation cluster was brutal — and invaluable. Anything that tried to reach out failed fast. Fixes here translated to real reliability on the customer side."
+      },
+      {
+        "number": 10,
+        "layout": "content",
+        "title": "Challenge #5 — Collaboration in the Dark",
+        "body": [
+          "Customer could not share screens/logs",
+          "Their security team generated **CA certificates**",
+          "Asynchronous debugging, heavy on trust"
+        ],
+        "images": [
+          {
+            "url": "https://i.imgur.com/6gkq9t7.png",
+            "alt": "Two engineers trying to debug blindfolded (tech humor)",
+            "placement": "right",
+            "size": "small"
+          }
+        ],
+        "placeholders": [],
+        "speaker_notes": "Operational reality: we debugged ‘blind’. Certificates required cross-team coordination. Each iteration took time; trust and precise checklists kept us moving."
+      },
+      {
+        "number": 11,
+        "layout": "content",
+        "title": "Challenge #6 — Benchmarking & Requirements",
+        "body": [
+          "Defined **minimum viable environment** for air-gap",
+          "Benchmarked CPU, memory, DB IOPS",
+          "Tuned worker concurrency, caching, and retention"
+        ],
+        "images": [],
+        "placeholders": [
+          "[insert benchmark test plan block here]"
+        ],
+        "speaker_notes": "After functionality, we had to answer ‘What hardware do you really need?’ We stress-tested scanning, ingestion, projections, and DB. This produced the minimum environment spec."
+      },
+      {
+        "number": 12,
+        "layout": "content",
+        "title": "Benchmark Findings (Minimum Spec)",
+        "body": [
+          "Control plane: **3 nodes**",
+          "Workers: **5–7** (≥ **32GB RAM** each)",
+          "DB: Postgres on **fast local SSD**",
+          "Result: Event-sourced engine remained efficient offline"
+        ],
+        "images": [],
+        "placeholders": [
+          "[insert benchmark chart here: CPU/Memory/IOPS vs load]"
+        ],
+        "speaker_notes": "Summarize the floor we’re confident recommending. Your mileage may vary, but this gives procurement something concrete and realistic for production-grade air-gap."
+      },
+      {
+        "number": 13,
+        "layout": "content",
+        "title": "The Outcome",
+        "body": [
+          "Same product • Same UX • **Zero internet**",
+          "No rewrite — we rebuilt the **environment**, not the engine",
+          "Portable by design, validated in isolation"
+        ],
+        "images": [],
+        "placeholders": [
+          "[optional: simplified ‘final state’ diagram]"
+        ],
+        "speaker_notes": "It worked. The architecture held; we replaced the edges. The event-sourced core and disciplined packaging made the platform portable and resilient."
+      },
+      {
+        "number": 14,
+        "layout": "content",
+        "title": "Lessons & Closing",
+        "body": [
+          "Design for **independence**, not convenience",
+          "Event-sourcing = portability & survivability",
+          "Isolation testing reveals what docs never will",
+          "Benchmarking makes it real",
+          "Trust is infrastructure"
+        ],
+        "images": [
+          {
+            "url": "https://i.imgur.com/3pLwHqk.png",
+            "alt": "Tech-humor closing: escaped the cloud, got a CA cert",
+            "placement": "right",
+            "size": "small"
+          }
+        ],
+        "placeholders": [],
+        "speaker_notes": "We thought we were building for the cloud; we were actually building for freedom. Freedom isn’t free — it’s self-hosted. Thank the audience and invite questions."
+      }
+    ]
+  }
